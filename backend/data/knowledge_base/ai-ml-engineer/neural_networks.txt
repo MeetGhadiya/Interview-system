@@ -1,0 +1,11 @@
+A neural network is a stack of layers, each applying a linear transformation (weights and biases) followed by a nonlinear activation function such as ReLU, sigmoid, or tanh. Without nonlinearity, stacking linear layers would collapse into a single linear transformation, so activation functions are what let networks approximate complex functions.
+
+Backpropagation computes gradients of the loss with respect to every weight by applying the chain rule backward through the network, layer by layer. This is what makes training deep networks computationally feasible.
+
+Convolutional neural networks (CNNs) use shared, spatially-local filters that slide across an input (typically images), which drastically reduces parameter count compared to fully-connected layers and captures translation-invariant patterns like edges and textures. Pooling layers downsample feature maps, adding robustness to small spatial shifts.
+
+Recurrent neural networks (RNNs) process sequences by maintaining a hidden state that is updated at each time step, letting information persist across the sequence. Vanilla RNNs struggle with long-range dependencies due to vanishing gradients; LSTMs and GRUs address this with gating mechanisms that control what information is kept or discarded.
+
+Transformers replaced recurrence with self-attention, which lets every position in a sequence directly attend to every other position, computing a weighted combination based on learned relevance scores. This parallelizes training (no sequential dependency like RNNs) and better captures long-range dependencies. Positional encodings are added because attention itself has no inherent notion of order.
+
+Regularization techniques specific to deep learning include dropout (randomly zeroing activations during training to prevent co-adaptation of neurons), batch normalization (normalizing layer inputs to stabilize and speed up training), and weight decay.

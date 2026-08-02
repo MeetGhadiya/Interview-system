@@ -1,0 +1,11 @@
+Supervised learning trains a model on labeled examples, pairs of inputs and known outputs, so it can predict outputs for new inputs. Classification predicts a discrete label; regression predicts a continuous value. The choice of loss function should match the task: cross-entropy for classification, mean squared error for regression.
+
+Overfitting happens when a model captures noise in the training data rather than the underlying pattern, showing low training error but high error on unseen data. Common mitigations include regularization (L1/L2 penalties on weights), dropout in neural networks, early stopping based on a validation set, gathering more training data, and reducing model complexity. Underfitting is the opposite failure: the model is too simple to capture the pattern, showing high error on both training and validation data.
+
+Gradient descent updates model parameters by moving in the direction that most reduces the loss function, scaled by a learning rate. Too large a learning rate can cause divergence or oscillation; too small a rate makes training slow and can get stuck in shallow local minima. Variants like stochastic gradient descent (SGD), momentum, and Adam adjust how the gradient signal is used to converge faster and more reliably.
+
+Bias-variance tradeoff describes the tension between a model that is too simple (high bias, underfits) and one that is too complex (high variance, overfits). Total expected error decomposes into bias squared, variance, and irreducible noise. Cross-validation helps estimate where a model sits on this tradeoff by testing generalization across multiple data splits.
+
+Feature engineering transforms raw data into representations that make patterns easier for a model to learn: normalizing numeric ranges, encoding categorical variables (one-hot, target encoding), creating interaction terms, and extracting domain-specific signals. Good feature engineering often matters more than model choice for tabular data problems.
+
+Evaluation metrics must match the problem: accuracy is misleading on imbalanced classes, where precision, recall, F1-score, or area under the ROC curve are more informative. For regression, RMSE and MAE quantify average error magnitude while R-squared measures variance explained.

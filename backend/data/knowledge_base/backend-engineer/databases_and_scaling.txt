@@ -1,0 +1,11 @@
+Database indexes speed up reads by letting the database locate rows without scanning the whole table, typically implemented as a B-tree over one or more columns. The tradeoff is write cost: every insert/update/delete must also update each index, and each index consumes additional storage. Composite indexes are ordered, so an index on (a, b) speeds up queries filtering on a, or on a and b together, but not on b alone.
+
+Database normalization organizes data to reduce redundancy and avoid update anomalies, typically up to third normal form for transactional systems. Denormalization intentionally duplicates data to reduce expensive joins, trading storage and write complexity for faster reads - common in read-heavy analytics or caching layers.
+
+Caching strategies include cache-aside (application checks cache, falls back to DB and populates cache on miss), write-through (writes go to cache and DB together), and write-behind (writes go to cache immediately, persisted to DB asynchronously). Cache invalidation - knowing when cached data is stale - is widely considered one of the hardest problems in this space.
+
+Horizontal scaling adds more machines to share load (e.g. sharding a database by a key, or running multiple stateless API instances behind a load balancer), while vertical scaling adds more resources (CPU/RAM) to a single machine. Stateless services scale horizontally far more easily because any instance can handle any request.
+
+The CAP theorem states a distributed system can only guarantee two of Consistency, Availability, and Partition tolerance at once; since network partitions are unavoidable in practice, real systems choose between prioritizing consistency (e.g. traditional relational databases in a cluster) or availability (e.g. many NoSQL stores) during a partition.
+
+Database transactions provide ACID guarantees: Atomicity (all-or-nothing), Consistency (valid state transitions), Isolation (concurrent transactions don't interfere), and Durability (committed data survives crashes). Isolation levels (read committed, repeatable read, serializable) trade consistency guarantees for concurrency performance.

@@ -1,0 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #0e1015;
+  --surface: #161922;
+  --surface-raised: #1e222d;
+  --border: #2a2f3c;
+  --text: #edeff4;
+  --text-muted: #8d94a6;
+  --accent: #f5a623;
+  --accent-dim: #5c451c;
+  --accent-soft: rgba(245, 166, 35, 0.12);
+  --success: #3ddc84;
+  --success-soft: rgba(61, 220, 132, 0.12);
+  --danger: #e6555a;
+  --radius: 10px;
+  --font-display: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+a { color: inherit; }
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

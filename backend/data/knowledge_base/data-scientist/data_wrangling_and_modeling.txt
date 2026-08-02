@@ -1,0 +1,11 @@
+Missing data can be handled by deletion (dropping rows/columns, safe only when missingness is small and random), imputation (mean/median/mode, or model-based methods like KNN or regression imputation), or by treating "missing" itself as an informative category when the fact that data is missing correlates with the outcome. The right choice depends on whether data is missing completely at random, at random, or not at random.
+
+Outlier detection can use statistical rules (values beyond a few standard deviations, or beyond 1.5x the interquartile range), or model-based approaches (isolation forests, local outlier factor). Whether to remove, cap, or keep outliers depends on whether they represent data errors or genuine rare events relevant to the analysis.
+
+Feature scaling matters for distance-based and gradient-based algorithms (KNN, SVM, gradient descent-trained models): standardization (zero mean, unit variance) or min-max normalization prevents features with larger numeric ranges from dominating the objective purely due to scale, not actual importance. Tree-based models (decision trees, random forests, gradient boosting) are scale-invariant and don't require this step.
+
+Class imbalance, common in fraud detection or medical diagnosis, can bias a model toward predicting the majority class. Techniques include resampling (oversampling the minority class, e.g. SMOTE, or undersampling the majority), class-weighted loss functions, and choosing evaluation metrics like precision-recall AUC instead of plain accuracy.
+
+Ensemble methods combine multiple models to improve robustness: bagging (e.g. random forests) trains models on bootstrapped samples in parallel and averages their predictions to reduce variance; boosting (e.g. gradient boosting, XGBoost) trains models sequentially, each correcting the errors of the previous ones, reducing bias.
+
+Dimensionality reduction techniques like PCA project high-dimensional data onto a smaller set of axes that capture the most variance, useful for visualization, reducing noise, and mitigating the curse of dimensionality where distance-based methods become less meaningful as dimensions grow.

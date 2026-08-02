@@ -1,0 +1,9 @@
+A held-out test set should be used exactly once, at the very end, to estimate real-world performance; using it repeatedly to guide decisions turns it into a de facto validation set and inflates the reported performance estimate. K-fold cross-validation splits training data into k folds, training on k-1 and validating on the remaining fold, rotating through all folds to get a more robust performance estimate, especially valuable with limited data.
+
+A confusion matrix breaks predictions into true positives, false positives, true negatives, and false negatives, forming the basis for precision (of predicted positives, how many were correct), recall (of actual positives, how many were found), and their harmonic mean, F1-score. The right tradeoff between precision and recall depends on the cost of each error type in the specific application, e.g. a medical screening test typically favors recall.
+
+Model drift occurs when a deployed model's performance degrades over time because the real-world data distribution shifts away from the training distribution. Monitoring input feature distributions and prediction confidence over time helps detect drift before it significantly harms downstream decisions.
+
+Model serving considerations include latency requirements (batch vs real-time inference), whether the model needs to run on-device or in the cloud, and versioning so predictions can be traced back to a specific model version. A/B testing a new model against the current production model on a slice of live traffic is a common way to validate improvements before a full rollout.
+
+Explainability techniques like SHAP and LIME approximate how much each input feature contributed to a specific prediction, which matters for debugging, regulatory compliance, and building trust with stakeholders who need to understand why a model made a decision.

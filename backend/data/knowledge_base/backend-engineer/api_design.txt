@@ -1,0 +1,11 @@
+RESTful API design organizes functionality around resources (nouns), using HTTP methods to express actions: GET to read, POST to create, PUT/PATCH to update, DELETE to remove. Resource URLs should be predictable and hierarchical, e.g. /users/42/orders, and responses should use standard status codes (200 for success, 201 for created, 400 for client error, 404 for not found, 500 for server error) so clients can handle outcomes generically.
+
+Idempotency matters for reliability: GET, PUT, and DELETE should be safe to retry without changing the outcome beyond the first call, which is essential when clients retry after network timeouts. POST is typically not idempotent unless an idempotency key is explicitly supported.
+
+API versioning (e.g. /v1/, /v2/ in the URL, or a version header) lets a backend evolve its contract without breaking existing clients. Backward-incompatible changes, such as removing a field or changing its type, should trigger a new version rather than silently altering the existing one.
+
+Pagination prevents large result sets from overwhelming clients or the database: offset-based pagination (limit/offset) is simple but degrades on large offsets, while cursor-based pagination (using an opaque token pointing to the last seen item) scales better and avoids skipped/duplicated rows when data changes between requests.
+
+Authentication verifies who is calling the API (e.g. via API keys, OAuth2 tokens, JWTs); authorization determines what that caller is allowed to do. Storing sensitive tokens only in httpOnly cookies or secure storage, and validating every request server-side, are baseline requirements - client-side checks alone are not security.
+
+Rate limiting protects a service from being overwhelmed, whether by a runaway client, an integration bug, or abuse; algorithms like token bucket or sliding window log allow bursts while enforcing an average request rate.

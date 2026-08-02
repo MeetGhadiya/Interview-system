@@ -1,0 +1,11 @@
+A load balancer distributes incoming requests across multiple backend instances, improving both availability (if one instance fails, traffic routes elsewhere) and throughput. Common algorithms include round robin, least connections, and consistent hashing (useful when requests need to consistently land on the same backend, e.g. for in-memory session affinity).
+
+Message queues (e.g. RabbitMQ, Kafka, SQS) decouple producers from consumers, letting a system absorb traffic spikes by buffering work, and letting services fail or restart independently without losing requests. This trades immediate consistency for resilience and independent scalability of producer and consumer services.
+
+Concurrency bugs like race conditions occur when multiple threads/processes access shared state without proper synchronization, producing outcomes that depend on timing. Locks, mutexes, and atomic operations prevent this but can introduce contention or deadlocks if not carefully scoped; deadlocks specifically arise when two or more processes each hold a resource the other needs.
+
+Database connection pooling reuses a fixed set of open connections across requests instead of opening a new connection per request, since establishing a connection is relatively expensive; pool size should be tuned against the database's max connection limit and expected concurrent request volume.
+
+Idempotency keys let a client safely retry a non-idempotent operation (like charging a payment) by attaching a unique key to the request; the server recognizes a repeated key and returns the original result instead of processing it twice.
+
+Environment-based configuration (separating secrets and settings from code via environment variables or a config service) allows the same codebase to run correctly across development, staging, and production without code changes, and keeps credentials out of source control.
