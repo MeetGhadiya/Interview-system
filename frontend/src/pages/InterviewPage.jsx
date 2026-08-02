@@ -33,6 +33,22 @@ export default function InterviewPage() {
     }
   }, [sessionId, navigate]);
 
+  const loadPrevious = useCallback(async () => {
+    if (!question?.question_id) return;
+    setLoading(true);
+    setError(null);
+    setShowSources(false);
+    try {
+      const q = await api.previousQuestion(sessionId, question.question_id);
+      setQuestion(q);
+      setAnswer(q.answer_text || "");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [question?.question_id, sessionId]);
+
   useEffect(() => {
     loadNext();
   }, [loadNext]);
@@ -44,7 +60,7 @@ export default function InterviewPage() {
     setError(null);
     try {
       await api.submitAnswer(sessionId, question.question_id, answer.trim());
-      setAnsweredCount((c) => c + 1);
+      setAnsweredCount((c) => Math.max(c, question.order_index));
       if (question.is_last) {
         navigate(`/summary/${sessionId}`);
       } else {
@@ -189,6 +205,26 @@ export default function InterviewPage() {
               >
                 {submitting ? "Submitting…" : question.is_last ? "Submit & finish" : "Submit & continue"}
               </button>
+              {question.order_index > 1 && (
+                <button
+                  type="button"
+                  onClick={loadPrevious}
+                  disabled={submitting || loading}
+                  style={{
+                    marginLeft: 12,
+                    padding: "13px 26px",
+                    background: "transparent",
+                    color: loading ? "var(--text-muted)" : "var(--accent)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--radius)",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: submitting || loading ? "not-allowed" : "pointer",
+                  }}
+                >
+                  Previous question
+                </button>
+              )}
             </form>
           </>
         )}

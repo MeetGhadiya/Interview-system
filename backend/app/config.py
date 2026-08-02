@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Gemini
     gemini_api_key: str = ""
-    gemini_chat_model: str = "gemini-1.5-flash"
+    gemini_chat_model: str = "gemini-2.5-flash"
     gemini_embedding_model: str = "models/text-embedding-004"
 
     # Storage

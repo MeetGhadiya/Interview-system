@@ -35,6 +35,7 @@ class QuestionOut(BaseModel):
     difficulty: Optional[str]
     text: str
     sources: List[SourceChunk] = []
+    answer_text: Optional[str] = None
     is_last: bool = False
     role_label: str
     total_questions: int

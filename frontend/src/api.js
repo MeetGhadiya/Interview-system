@@ -25,6 +25,9 @@ export const api = {
   nextQuestion: (sessionId) =>
     fetch(`${API_URL}/api/interview/${sessionId}/next-question`, { method: "POST" }).then(handle),
 
+  previousQuestion: (sessionId, questionId) =>
+    fetch(`${API_URL}/api/interview/${sessionId}/previous-question?current_question_id=${questionId}`).then(handle),
+
   submitAnswer: (sessionId, questionId, answerText) =>
     fetch(`${API_URL}/api/interview/${sessionId}/answer`, {
       method: "POST",

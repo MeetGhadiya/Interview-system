@@ -17,6 +17,22 @@ def _get_session_or_404(db: DBSession, session_id: int) -> InterviewSession:
     return session
 
 
+def _question_out(question: Question, session: InterviewSession, is_last: bool) -> QuestionOut:
+    sources = json.loads(question.source_chunks_json or "[]")
+    return QuestionOut(
+        question_id=question.id,
+        order_index=question.order_index,
+        topic=question.topic,
+        difficulty=question.difficulty,
+        text=question.text,
+        sources=[SourceChunk(**s) for s in sources],
+        answer_text=question.answer.text if question.answer else None,
+        is_last=is_last,
+        role_label=session.role_label,
+        total_questions=_max_questions(),
+    )
+
+
 @router.post("/{session_id}/next-question", response_model=QuestionOut)
 def next_question(session_id: int, db: DBSession = Depends(get_db)):
     session = _get_session_or_404(db, session_id)
@@ -27,22 +43,35 @@ def next_question(session_id: int, db: DBSession = Depends(get_db)):
     unanswered = [q for q in session.questions if not q.answer]
     if unanswered:
         q = sorted(unanswered, key=lambda q: q.order_index)[0]
-        sources = json.loads(q.source_chunks_json or "[]")
-        return QuestionOut(question_id=q.id, order_index=q.order_index, topic=q.topic,
-                            difficulty=q.difficulty, text=q.text,
-                            sources=[SourceChunk(**s) for s in sources],
-                            is_last=q.order_index >= _max_questions(),
-                            role_label=session.role_label, total_questions=_max_questions())
+        return _question_out(q, session, q.order_index >= _max_questions())
 
     question, is_last = interview_service.generate_next_question(db, session)
     if question is None:
         raise HTTPException(status_code=409, detail="Interview already completed")
 
-    sources = json.loads(question.source_chunks_json or "[]")
-    return QuestionOut(question_id=question.id, order_index=question.order_index, topic=question.topic,
-                        difficulty=question.difficulty, text=question.text,
-                        sources=[SourceChunk(**s) for s in sources], is_last=is_last,
-                        role_label=session.role_label, total_questions=_max_questions())
+    return _question_out(question, session, is_last)
+
+
+@router.get("/{session_id}/previous-question", response_model=QuestionOut)
+def previous_question(session_id: int, current_question_id: int, db: DBSession = Depends(get_db)):
+    session = _get_session_or_404(db, session_id)
+    current = db.query(Question).filter(
+        Question.id == current_question_id,
+        Question.session_id == session.id,
+    ).first()
+    if not current:
+        raise HTTPException(status_code=404, detail="Question not found in this session")
+
+    previous = (
+        db.query(Question)
+        .filter(Question.session_id == session.id, Question.order_index < current.order_index)
+        .order_by(Question.order_index.desc())
+        .first()
+    )
+    if not previous:
+        raise HTTPException(status_code=409, detail="No previous question available")
+
+    return _question_out(previous, session, previous.order_index >= _max_questions())
 
 
 def _max_questions() -> int:
@@ -57,8 +86,6 @@ def submit_answer(session_id: int, payload: AnswerIn, db: DBSession = Depends(ge
                                           Question.session_id == session.id).first()
     if not question:
         raise HTTPException(status_code=404, detail="Question not found in this session")
-    if question.answer:
-        raise HTTPException(status_code=409, detail="This question has already been answered")
     if not payload.answer_text.strip():
         raise HTTPException(status_code=422, detail="Answer cannot be empty")
 

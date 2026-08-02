@@ -79,8 +79,12 @@ def generate_next_question(db: DBSession, session: InterviewSession) -> tuple[Qu
 
 
 def submit_answer(db: DBSession, question: Question, answer_text: str) -> Answer:
-    answer = Answer(question_id=question.id, text=answer_text)
-    db.add(answer)
+    if question.answer:
+        question.answer.text = answer_text
+        answer = question.answer
+    else:
+        answer = Answer(question_id=question.id, text=answer_text)
+        db.add(answer)
     db.commit()
     db.refresh(answer)
     return answer
