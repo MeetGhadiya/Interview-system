@@ -98,7 +98,34 @@ def generate_question(role_slug: str, resume_profile: dict, context_chunks: list
         history_block=history_block,
         topic=topic,
     )
-    result = generate_json(prompt, temperature=0.6)
+
+    def fallback_question() -> dict:
+        source_doc = context_chunks[0]["doc"] if context_chunks else "knowledge base"
+        question_text = (
+            f"Building on your experience in {topic}, how would you apply that knowledge in a real-world {role_label} system, "
+            f"and what trade-offs would you consider when grounding your approach in {source_doc}?"
+        )
+        return {
+            "question": question_text,
+            "topic": topic,
+            "difficulty": "applied",
+            "question_type": "applied",
+            "resume_skill": topic,
+            "knowledge_source": source_doc,
+            "estimated_time_minutes": 2,
+            "why_generated": f"This question was selected to connect {topic} from the candidate profile with the retrieved knowledge base context.",
+            "adaptive_note": "It adapts to the current resume and retrieval context.",
+            "expected_concepts": [topic],
+        }
+
+    try:
+        result = generate_json(prompt, temperature=0.6)
+    except Exception:
+        return fallback_question()
+
+    if not isinstance(result, dict):
+        return fallback_question()
+
     result.setdefault("topic", topic)
     result.setdefault("difficulty", "applied")
     result.setdefault("question_type", result.get("difficulty", "applied"))
@@ -107,7 +134,7 @@ def generate_question(role_slug: str, resume_profile: dict, context_chunks: list
     result.setdefault("estimated_time_minutes", 2)
     result.setdefault("why_generated", f"This question probes {topic} based on the candidate profile and retrieved context.")
     result.setdefault("adaptive_note", "It is grounded in the current resume and retrieval context.")
-    result.setdefault("expected_concepts", [])
+    result.setdefault("expected_concepts", [topic] if topic else [])
     return result
 
 
