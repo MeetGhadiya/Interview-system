@@ -36,6 +36,7 @@ class Question(Base):
     topic = Column(String, nullable=True)
     text = Column(Text, nullable=False)
     source_chunks_json = Column(Text, nullable=True)   # JSON list of {doc, chunk_id, preview} used to ground this Q
+    generation_metadata_json = Column(Text, nullable=True)  # JSON blob for UI transparency / reasoning
     difficulty = Column(String, nullable=True)          # foundational | applied | advanced
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 

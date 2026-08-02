@@ -92,6 +92,14 @@ def retrieve(role_slug: str, query: str, top_k: int | None = None) -> list[dict]
     query_embedding = embed_text(query, task_type="retrieval_query")
     results = collection.query(query_embeddings=[query_embedding], n_results=min(top_k, collection.count()))
     hits = []
-    for doc, meta in zip(results["documents"][0], results["metadatas"][0]):
-        hits.append({"doc": meta.get("doc", "unknown"), "text": doc})
+    distances = results.get("distances", [[]])[0] if isinstance(results, dict) else []
+    for index, (doc, meta) in enumerate(zip(results["documents"][0], results["metadatas"][0])):
+        distance = distances[index] if index < len(distances) else None
+        score = None if distance is None else round(max(0.0, 1.0 - float(distance)), 2)
+        hits.append({
+            "doc": meta.get("doc", "unknown"),
+            "text": doc,
+            "chunk_index": meta.get("chunk_index"),
+            "score": score,
+        })
     return hits

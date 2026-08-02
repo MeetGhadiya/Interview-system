@@ -28,13 +28,33 @@ class SourceChunk(BaseModel):
     preview: str
 
 
+class RetrievalChunk(BaseModel):
+    doc: str
+    preview: str
+    score: Optional[float] = None
+
+
+class SkillScore(BaseModel):
+    skill: str
+    score: int
+    evidence: List[str] = []
+
+
 class QuestionOut(BaseModel):
     question_id: int
     order_index: int
     topic: Optional[str]
     difficulty: Optional[str]
+    question_type: Optional[str] = None
+    resume_skill: Optional[str] = None
+    knowledge_source: Optional[str] = None
+    estimated_time_minutes: Optional[int] = None
+    why_generated: Optional[str] = None
+    adaptive_note: Optional[str] = None
+    expected_concepts: List[str] = []
     text: str
     sources: List[SourceChunk] = []
+    retrieval_context: List[RetrievalChunk] = []
     answer_text: Optional[str] = None
     is_last: bool = False
     role_label: str

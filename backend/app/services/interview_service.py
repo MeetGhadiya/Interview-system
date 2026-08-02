@@ -62,7 +62,17 @@ def generate_next_question(db: DBSession, session: InterviewSession) -> tuple[Qu
     order_index = asked_count + 1
     is_last = order_index >= settings.max_questions_per_interview
 
-    source_chunks = [{"doc": c["doc"], "preview": c["text"][:160]} for c in context_chunks]
+    source_chunks = [{"doc": c["doc"], "preview": c["text"][:160], "score": c.get("score")} for c in context_chunks]
+    metadata = {
+        "resume_skill": generated.get("resume_skill", topic),
+        "question_type": generated.get("question_type", generated.get("difficulty", "applied")),
+        "knowledge_source": generated.get("knowledge_source", context_chunks[0]["doc"] if context_chunks else None),
+        "estimated_time_minutes": generated.get("estimated_time_minutes", 2),
+        "why_generated": generated.get("why_generated"),
+        "adaptive_note": generated.get("adaptive_note"),
+        "expected_concepts": generated.get("expected_concepts", []),
+        "retrieval_context": [{"doc": c["doc"], "preview": c["text"][:160], "score": c.get("score")} for c in context_chunks],
+    }
 
     question = Question(
         session_id=session.id,
@@ -71,6 +81,7 @@ def generate_next_question(db: DBSession, session: InterviewSession) -> tuple[Qu
         text=generated["question"],
         difficulty=generated.get("difficulty"),
         source_chunks_json=json.dumps(source_chunks),
+        generation_metadata_json=json.dumps(metadata),
     )
     db.add(question)
     db.commit()

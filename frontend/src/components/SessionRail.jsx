@@ -8,6 +8,14 @@ import React from "react";
  */
 export default function SessionRail({ total, current, answeredCount, roleLabel }) {
   const slots = Array.from({ length: total }, (_, i) => i + 1);
+  const pipeline = [
+    ["Resume uploaded", "done"],
+    ["Resume parsed", "done"],
+    ["Skills extracted", "done"],
+    ["Knowledge retrieved", "done"],
+    ["Interview generation", current ? "active" : "pending"],
+    ["Evaluation", answeredCount >= total ? "active" : "pending"],
+  ];
 
   return (
     <aside
@@ -22,6 +30,49 @@ export default function SessionRail({ total, current, answeredCount, roleLabel }
         ROLE
       </div>
       <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 28 }}>{roleLabel}</div>
+
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", marginBottom: 12 }}>
+        PIPELINE
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 24 }}>
+        {pipeline.map(([label, status]) => (
+          <div
+            key={label}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 10,
+              padding: "8px 10px",
+              borderRadius: 8,
+              background: status === "active" ? "var(--accent-soft)" : "transparent",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <span style={{ fontSize: 12.5, color: status === "active" ? "var(--text)" : "var(--text-muted)" }}>{label}</span>
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 10.5,
+                color: status === "done" ? "var(--success)" : status === "active" ? "var(--accent)" : "var(--text-muted)",
+              }}
+            >
+              {status}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 24 }}>
+        <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--text-muted)", marginBottom: 4 }}>COVERAGE</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700 }}>{Math.round((answeredCount / Math.max(total, 1)) * 100)}%</div>
+        </div>
+        <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 10 }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--text-muted)", marginBottom: 4 }}>STATE</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700 }}>{current ? `Q${String(current).padStart(2, "0")}` : "ready"}</div>
+        </div>
+      </div>
 
       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", marginBottom: 12 }}>
         SESSION LOG

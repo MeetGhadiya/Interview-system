@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.database import get_db
 from app.models.db_models import InterviewSession, Question
 from app.services import interview_service, question_generator
-from app.schemas import QuestionOut, SourceChunk, AnswerIn, SummaryOut, QAItem
+from app.schemas import QuestionOut, SourceChunk, RetrievalChunk, AnswerIn, SummaryOut, QAItem
 
 router = APIRouter(prefix="/api/interview", tags=["interview"])
 
@@ -17,15 +17,36 @@ def _get_session_or_404(db: DBSession, session_id: int) -> InterviewSession:
     return session
 
 
+def _ordered_questions(session: InterviewSession) -> list[Question]:
+    return sorted(session.questions, key=lambda q: (q.created_at, q.id))
+
+
+def _question_display_index(session: InterviewSession, question: Question) -> int:
+    for index, item in enumerate(_ordered_questions(session), start=1):
+        if item.id == question.id:
+            return index
+    return question.order_index
+
+
 def _question_out(question: Question, session: InterviewSession, is_last: bool) -> QuestionOut:
     sources = json.loads(question.source_chunks_json or "[]")
+    metadata = json.loads(question.generation_metadata_json or "{}")
+    display_index = _question_display_index(session, question)
     return QuestionOut(
         question_id=question.id,
-        order_index=question.order_index,
+        order_index=display_index,
         topic=question.topic,
         difficulty=question.difficulty,
+        question_type=metadata.get("question_type"),
+        resume_skill=metadata.get("resume_skill"),
+        knowledge_source=metadata.get("knowledge_source"),
+        estimated_time_minutes=metadata.get("estimated_time_minutes"),
+        why_generated=metadata.get("why_generated"),
+        adaptive_note=metadata.get("adaptive_note"),
+        expected_concepts=metadata.get("expected_concepts", []),
         text=question.text,
         sources=[SourceChunk(**s) for s in sources],
+        retrieval_context=[RetrievalChunk(**c) for c in metadata.get("retrieval_context", [])],
         answer_text=question.answer.text if question.answer else None,
         is_last=is_last,
         role_label=session.role_label,
@@ -40,9 +61,9 @@ def next_question(session_id: int, db: DBSession = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Interview already completed")
 
     # Guard: don't generate a new question if the most recent one is unanswered.
-    unanswered = [q for q in session.questions if not q.answer]
+    unanswered = [q for q in _ordered_questions(session) if not q.answer]
     if unanswered:
-        q = sorted(unanswered, key=lambda q: q.order_index)[0]
+        q = unanswered[0]
         return _question_out(q, session, q.order_index >= _max_questions())
 
     question, is_last = interview_service.generate_next_question(db, session)
@@ -55,23 +76,16 @@ def next_question(session_id: int, db: DBSession = Depends(get_db)):
 @router.get("/{session_id}/previous-question", response_model=QuestionOut)
 def previous_question(session_id: int, current_question_id: int, db: DBSession = Depends(get_db)):
     session = _get_session_or_404(db, session_id)
-    current = db.query(Question).filter(
-        Question.id == current_question_id,
-        Question.session_id == session.id,
-    ).first()
-    if not current:
+    questions = _ordered_questions(session)
+    current_index = next((i for i, q in enumerate(questions) if q.id == current_question_id), None)
+    if current_index is None:
         raise HTTPException(status_code=404, detail="Question not found in this session")
 
-    previous = (
-        db.query(Question)
-        .filter(Question.session_id == session.id, Question.order_index < current.order_index)
-        .order_by(Question.order_index.desc())
-        .first()
-    )
-    if not previous:
+    if current_index == 0:
         raise HTTPException(status_code=409, detail="No previous question available")
 
-    return _question_out(previous, session, previous.order_index >= _max_questions())
+    previous = questions[current_index - 1]
+    return _question_out(previous, session, _question_display_index(session, previous) >= _max_questions())
 
 
 def _max_questions() -> int:
@@ -91,7 +105,7 @@ def submit_answer(session_id: int, payload: AnswerIn, db: DBSession = Depends(ge
 
     interview_service.submit_answer(db, question, payload.answer_text.strip())
 
-    if question.order_index >= _max_questions():
+    if _question_display_index(session, question) >= _max_questions():
         session.status = "completed"
         db.commit()
 

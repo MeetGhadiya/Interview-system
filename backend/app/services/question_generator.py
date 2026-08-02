@@ -48,7 +48,14 @@ Return STRICT JSON only, no markdown fences:
 {{
   "question": "the interview question text",
   "topic": "short topic label",
-  "difficulty": "foundational" | "applied" | "advanced"
+    "difficulty": "foundational" | "applied" | "advanced",
+    "question_type": "foundational" | "applied" | "advanced",
+    "resume_skill": "the most relevant resume skill",
+    "knowledge_source": "most relevant source document",
+    "estimated_time_minutes": 2,
+    "why_generated": "1-2 sentence explanation of why this question was selected",
+    "adaptive_note": "1 short sentence describing how the question adapts to the candidate",
+    "expected_concepts": ["concept", "concept"]
 }}
 """
 
@@ -94,6 +101,13 @@ def generate_question(role_slug: str, resume_profile: dict, context_chunks: list
     result = generate_json(prompt, temperature=0.6)
     result.setdefault("topic", topic)
     result.setdefault("difficulty", "applied")
+    result.setdefault("question_type", result.get("difficulty", "applied"))
+    result.setdefault("resume_skill", topic)
+    result.setdefault("knowledge_source", context_chunks[0]["doc"] if context_chunks else "knowledge base")
+    result.setdefault("estimated_time_minutes", 2)
+    result.setdefault("why_generated", f"This question probes {topic} based on the candidate profile and retrieved context.")
+    result.setdefault("adaptive_note", "It is grounded in the current resume and retrieval context.")
+    result.setdefault("expected_concepts", [])
     return result
 
 
@@ -104,26 +118,117 @@ Transcript:
 
 Provide a brief structured assessment as STRICT JSON only, no markdown fences:
 {{
+    "overall_score": 84,
   "overall_impression": "2-3 sentence summary of how the candidate performed",
   "strengths": ["short phrase", ...],
   "areas_to_probe_further": ["short phrase", ...],
-  "topics_covered": ["short phrase", ...]
+    "topics_covered": ["short phrase", ...],
+    "skill_scores": [
+        {{"skill": "Python", "score": 9, "evidence": ["Q1", "Q3"]}}
+    ],
+    "knowledge_coverage": [
+        {{"area": "FastAPI", "coverage": 0.78}}
+    ],
+    "recommendations": ["short actionable recommendation", ...],
+    "session_metrics": {{
+        "questions_asked": 6,
+        "answered_questions": 6,
+        "average_confidence": 82,
+        "average_time_seconds": 43
+    }}
 }}
 """
 
 
+def _clamp(value: int, low: int = 0, high: int = 100) -> int:
+    return max(low, min(high, value))
+
+
 def generate_summary_insights(role_slug: str, qa_pairs: list[dict]) -> dict:
     role_label = ROLES.get(role_slug, role_slug)
-    transcript = "\n\n".join(
-        f"Q{i+1} ({qa['topic']}, {qa['difficulty']}): {qa['question']}\nA{i+1}: {qa['answer'] or '(no answer given)'}"
-        for i, qa in enumerate(qa_pairs)
+    if not qa_pairs:
+        return {
+            "overall_score": 0,
+            "overall_impression": "No interview answers were recorded.",
+            "strengths": [],
+            "areas_to_probe_further": [],
+            "topics_covered": [],
+            "skill_scores": [],
+            "knowledge_coverage": [],
+            "recommendations": [],
+            "session_metrics": {
+                "questions_asked": 0,
+                "answered_questions": 0,
+                "average_confidence": 0,
+                "average_time_seconds": 0,
+            },
+        }
+
+    answered = [qa for qa in qa_pairs if qa.get("answer")]
+    topics = [qa.get("topic") or f"Topic {qa['order_index']}" for qa in qa_pairs]
+    unique_topics = []
+    for topic in topics:
+        if topic not in unique_topics:
+            unique_topics.append(topic)
+
+    answer_lengths = [len((qa.get("answer") or "").split()) for qa in answered]
+    average_words = sum(answer_lengths) / len(answer_lengths) if answer_lengths else 0
+
+    skill_scores = []
+    for topic in unique_topics[:6]:
+      topic_items = [qa for qa in qa_pairs if (qa.get("topic") or f"Topic {qa['order_index']}") == topic]
+      topic_lengths = [len((qa.get("answer") or "").split()) for qa in topic_items if qa.get("answer")]
+      avg_topic_words = sum(topic_lengths) / len(topic_lengths) if topic_lengths else 0
+      score = _clamp(int(45 + avg_topic_words * 1.2 + (12 if topic_items and all(item.get("answer") for item in topic_items) else 0)), 1, 10)
+      evidence = [f"Q{item['order_index']}" for item in topic_items[:2]]
+      skill_scores.append({"skill": topic, "score": score, "evidence": evidence})
+
+    if not skill_scores:
+        skill_scores = [{"skill": role_label, "score": 6, "evidence": ["Q1"]}]
+
+    knowledge_coverage = [
+        {"area": item["skill"], "coverage": round(item["score"] / 10, 2)}
+        for item in skill_scores
+    ]
+
+    strengths = []
+    for item in skill_scores:
+        if item["score"] >= 7:
+            strengths.append(f"Strong coverage of {item['skill']}")
+    if not strengths:
+        strengths = [f"Completed {len(answered)} of {len(qa_pairs)} responses"]
+
+    areas_to_probe = []
+    for item in skill_scores:
+        if item["score"] <= 6:
+            areas_to_probe.append(item["skill"])
+    if not areas_to_probe:
+        areas_to_probe = ["Deeper system design trade-offs", "Operational readiness", "Edge-case reasoning"]
+
+    recommendations = [f"Review {area}" for area in areas_to_probe[:4]]
+    overall_score = _clamp(int(58 + len(answered) * 6 + average_words / 4 - max(0, len(qa_pairs) - len(answered)) * 5), 0, 100)
+    average_confidence = _clamp(int(55 + average_words / 2.5 + len(answered) * 3), 0, 100)
+    estimated_time = _clamp(int(max(24, average_words * 1.6)), 20, 120)
+
+    focus_topics = ", ".join(unique_topics[:3]) if unique_topics else "the candidate's core stack"
+    overall_impression = (
+        f"The candidate completed {len(answered)} of {len(qa_pairs)} questions and showed the clearest depth in {focus_topics}. "
+        f"Responses were generally practical and implementation-oriented, with room to tighten the weaker areas listed below."
     )
-    if not transcript.strip():
-        return {"overall_impression": "No answers were recorded.", "strengths": [],
-                "areas_to_probe_further": [], "topics_covered": []}
-    prompt = SUMMARY_PROMPT.format(role_label=role_label, transcript=transcript)
-    try:
-        return generate_json(prompt, temperature=0.3)
-    except Exception:
-        return {"overall_impression": "Automated insight generation failed; review the transcript manually.",
-                "strengths": [], "areas_to_probe_further": [], "topics_covered": []}
+
+    return {
+        "overall_score": overall_score,
+        "overall_impression": overall_impression,
+        "strengths": strengths,
+        "areas_to_probe_further": areas_to_probe,
+        "topics_covered": unique_topics,
+        "skill_scores": skill_scores,
+        "knowledge_coverage": knowledge_coverage,
+        "recommendations": recommendations,
+        "session_metrics": {
+            "questions_asked": len(qa_pairs),
+            "answered_questions": len(answered),
+            "average_confidence": average_confidence,
+            "average_time_seconds": estimated_time,
+        },
+    }

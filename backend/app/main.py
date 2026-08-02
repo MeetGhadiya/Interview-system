@@ -1,12 +1,13 @@
 """FastAPI application entrypoint. Wires up routers, CORS, and DB table creation."""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
+from app.database import Base, engine, ensure_sqlite_schema
 from app.models import db_models  # noqa: F401 - ensures models are registered before create_all
 from app.config import settings
 from app.routers import roles, resume, interview, admin
 
 Base.metadata.create_all(bind=engine)
+ensure_sqlite_schema()
 
 app = FastAPI(title="AI Candidate Screening System", version="1.0.0")
 
