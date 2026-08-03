@@ -102,6 +102,12 @@ npm run dev
 
 Frontend runs at `http://localhost:5173`.
 
+### GitHub Pages deployment note
+
+If you deploy the frontend to GitHub Pages, update `frontend/.env` (or set a production env file before building) so `VITE_API_URL` points to a deployed backend URL. The frontend is static, so the API cannot stay on `localhost` after deployment.
+
+This project already uses a hash-based router for GitHub Pages compatibility, so nested routes continue to work after refresh.
+
 ### 3. Use your own knowledge base (optional but recommended)
 
 The repo ships with original, hand-written conceptual notes per role (see
