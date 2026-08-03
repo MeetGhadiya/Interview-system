@@ -21,6 +21,7 @@ app.add_middleware(
         "https://interview-system-glgy1e6u2-mg-767e.vercel.app",
         "https://interview-system-git-main-mg-767e.vercel.app",
     ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
