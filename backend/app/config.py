@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     # Production:
     # FRONTEND_ORIGIN=https://your-frontend.vercel.app
     # ==========================================================
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "https://interview-system-ruby.vercel.app"
 
 
 settings = Settings()
